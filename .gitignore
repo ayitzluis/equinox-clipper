@@ -1,0 +1,33 @@
+# Python
+__pycache__/
+*.py[cod]
+*.egg-info/
+.venv/
+venv/
+.env
+
+# Media and pipeline outputs — never commit these
+*.mp4
+*.mov
+*.mkv
+*.wav
+*.ts
+*.m3u8
+*.ass
+*.vtt
+*.srt
+*.jsonl
+moments_raw.json
+results.json
+scores.md
+clips.json
+*_transcript.jsonl
+*_rms_peaks.txt
+VODs/
+clips/
+clips-in/
+clips-out/
+frags/
+models/
+shorts/
+shorts-clean/
