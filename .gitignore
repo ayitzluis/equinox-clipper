@@ -31,3 +31,12 @@ frags/
 models/
 shorts/
 shorts-clean/
+
+# New pipeline outputs
+moments.json
+moments_density.json
+exclusion_zones.json
+*.done
+*-bare.mp4
+*-land.ass
+*-vert.ass
