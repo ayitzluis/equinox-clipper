@@ -143,8 +143,8 @@ python3 cut_clips.py vod.mp4 --rights own \
     --outdir clips
 ```
 
-Defaults: 20-second target, 3-second pre-roll, hard cap at 24 seconds
-(under 25). Cuts snap to word boundaries from the transcript so they
+Defaults: 20-second target (18-22s band), 2-second pre-roll, hard cap at
+22 seconds (under 25). Candidates shorter than 15 seconds are skipped. Cuts snap to word boundaries from the transcript so they
 do not start or end mid-word. A candidate that overlaps a slur
 exclusion zone is skipped unless you pass `--allow-slur-zones` after
 reviewing the hit in context.
@@ -231,8 +231,9 @@ These are the lessons the pipeline was built on. They are the point.
 | Score window (s) | `--window` | — | `20` |
 | Moments file | `--out` / `--moments` | — | `moments.json` |
 | Clip length (s) | `--clip-len` | — | `20` |
-| Clip length cap (s) | `--max-clip-len` | — | `24` (must stay under 25) |
-| Pre-roll (s) | `--pre-roll` | — | `3` |
+| Clip length cap (s) | `--max-clip-len` | — | `22` (must stay under 25) |
+| Min clip length (s) | `--min-clip-len` | — | `15` (0 keeps any length) |
+| Pre-roll (s) | `--pre-roll` | — | `2` |
 | Max clips per VOD | `--max-clips` | — | `8` |
 | Slur-zone pad (s) | `--pad` | — | `30` |
 | Prefer Kick quality | `--quality` | — | `720p30` |
