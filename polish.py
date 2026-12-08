@@ -139,11 +139,17 @@ Format: Layer, Start, End, Style, Name, MarginL, MarginR, MarginV, Effect, Text
     if cur:
         lines.append(cur)
     events = []
-    for line in lines:
+    for li, line in enumerate(lines):
         raw_end = line[-1][1] - t0
         if raw_end <= 0:
             continue
         start, end = max(0.0, line[0][0] - t0), raw_end + 0.15
+        # Never let a line overlap the next one: two events on screen at
+        # once stack as two caption rows for ~0.15s (visible flicker).
+        if li + 1 < len(lines):
+            nxt = max(0.0, lines[li + 1][0][0] - t0)
+            if nxt > start:
+                end = min(end, nxt)
         # Drop events that start after a reasonable clip horizon; the
         # current path transcribes the cut so this is just a guard.
         if start > raw_end + 60:

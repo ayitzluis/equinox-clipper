@@ -74,7 +74,7 @@ def peak_in_window(segs, win_start, win_end, pre_roll):
                     counts[t] = counts.get(t, 0) + 1
     if counts:
         return max(counts.items(), key=lambda kv: (kv[1], -kv[0]))[0]
-    # Fall back so a --pre-roll of 3s places the window start at the cut start.
+    # Fall back so a --pre-roll of 2s places the window start at the cut start.
     return int(win_start + pre_roll)
 
 

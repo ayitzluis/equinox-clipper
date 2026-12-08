@@ -11,10 +11,11 @@ RIGHTS_HELP = (
     "Required. Use 'own' if you own the VOD, or 'permission' if the owner "
     "gave you permission to clip. Refuses to run without this flag."
 )
-# Hard cap: clips stay under 25 seconds unless the caller raises --max-clip-len.
+# Target 18-22s (20 default). 15 is an allowed short floor. Never 25 or more.
 DEFAULT_CLIP_LEN = 20
-DEFAULT_MAX_CLIP_LEN = 24
-DEFAULT_PRE_ROLL = 3
+DEFAULT_MAX_CLIP_LEN = 22
+DEFAULT_MIN_CLIP_LEN = 15
+DEFAULT_PRE_ROLL = 2
 DEFAULT_WINDOW = 20
 DEFAULT_MOMENTS = "moments.json"
 DEFAULT_LOUDNESS_MOMENTS = "moments_raw.json"
@@ -121,8 +122,10 @@ def snap_window(start, end, words, max_len=DEFAULT_MAX_CLIP_LEN,
     """Expand start/end to the nearest word boundaries, then cap under max_len.
 
     A cut never starts or ends in the middle of a word. If the inclusive
-    snap would reach max_len or more, trim from the side farther from
-    `peak` (falling back to the window centre), still on word edges.
+    snap would exceed max_len, trim from the side farther from `peak`
+    (falling back to the window centre). Shrinking uses the nearest word
+    edge that still keeps the window at most max_len; it will not jump
+    across a long gap and collapse the clip.
     """
     start = float(start)
     end = float(end)
@@ -148,41 +151,29 @@ def snap_window(start, end, words, max_len=DEFAULT_MAX_CLIP_LEN,
         start = max(0.0, start)
         end = min(float(vod_dur), end)
 
-    def prev_word_end(t, lo):
-        cands = [w["end"] for w in words if lo < w["end"] <= t]
-        return max(cands) if cands else t
-
-    def next_word_start(t, hi):
-        cands = [w["start"] for w in words if t <= w["start"] < hi]
-        return min(cands) if cands else t
-
     if end - start > max_len:
         anchor = float(peak) if peak is not None else (start + end) / 2.0
-        # Keep the anchor inside the clip; trim the farther edge first.
-        while end - start > max_len + 1e-6:
-            left_room = anchor - start
-            right_room = end - anchor
-            if right_room >= left_room and right_room > 0:
-                new_end = prev_word_end(end - 1e-3, start)
-                if new_end >= end or end - new_end < 1e-4:
-                    new_end = start + max_len
-                end = new_end
+        # Place a max_len window that still contains the anchor. Do not
+        # jump to a distant word edge (that can collapse the clip when
+        # there is a long gap). If a word crosses the cap, prefer ending
+        # (or starting) at that word's other edge when the anchor stays
+        # inside; otherwise clamp, even if mid-word.
+        if start + max_len >= anchor:
+            cap = start + max_len
+            crossed = [w for w in words if w["start"] < cap < w["end"]]
+            if crossed and crossed[0]["start"] > anchor and crossed[0]["start"] > start:
+                end = crossed[0]["start"]
             else:
-                new_start = next_word_start(start + 1e-3, end)
-                if new_start <= start or new_start - start < 1e-4:
-                    # Can't snap further; hard clamp.
-                    if end - start > max_len:
-                        if right_room >= left_room:
-                            end = start + max_len
-                        else:
-                            start = end - max_len
-                    break
-                start = new_start
-        if end - start > max_len:
-            if (end - anchor) >= (anchor - start):
+                end = cap
+        else:
+            cap = end - max_len
+            crossed = [w for w in words if w["start"] < cap < w["end"]]
+            if crossed and crossed[-1]["end"] < anchor and crossed[-1]["end"] < end:
+                start = crossed[-1]["end"]
+            else:
+                start = cap
+            if end - start > max_len:
                 end = start + max_len
-            else:
-                start = end - max_len
 
     if vod_dur is not None:
         start = max(0.0, start)

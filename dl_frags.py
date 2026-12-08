@@ -149,8 +149,16 @@ def media_base_from_playlist_url(playlist_url, prefer="720p30"):
         if not variant:
             raise RuntimeError("master playlist had no variants")
         print(f"picked variant {variant}", flush=True)
+        if variant.split("?", 1)[0].endswith(".m3u8") and \
+                not variant.split("?", 1)[0].endswith("/playlist.m3u8"):
+            return variant
         return strip_playlist(variant)
-    # Already a media playlist.
+    # Already a media playlist. If it is not named playlist.m3u8 (yt-dlp -g
+    # returns .../0.m3u8) keep the full URL: appending /playlist.m3u8 to it
+    # gives HTTP 400.
+    if playlist_url.split("?", 1)[0].endswith(".m3u8") and \
+            not playlist_url.split("?", 1)[0].endswith("/playlist.m3u8"):
+        return playlist_url
     return strip_playlist(playlist_url)
 
 
@@ -267,7 +275,10 @@ def frag_filename(frag):
 
 def fetch_playlist(base, out_dir):
     pl = os.path.join(out_dir, "playlist.m3u8")
-    url = base.rstrip("/") + "/playlist.m3u8"
+    if base.split("?", 1)[0].endswith(".m3u8"):
+        url = base
+    else:
+        url = base.rstrip("/") + "/playlist.m3u8"
     r = curl_get(url, dest=pl, timeout=60)
     if r.returncode != 0 or not os.path.exists(pl) or os.path.getsize(pl) == 0:
         raise RuntimeError(
@@ -286,6 +297,8 @@ def download_fragments(base, frags, out_dir, workers):
     def url_for(frag):
         if re.match(r"https?://", frag, re.I):
             return frag
+        if base.split("?", 1)[0].endswith(".m3u8"):
+            return urljoin(base, frag)
         return base.rstrip("/") + "/" + frag.lstrip("/")
 
     def dl(frag):
