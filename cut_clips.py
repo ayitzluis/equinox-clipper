@@ -162,9 +162,13 @@ def main(argv=None):
         out = os.path.join(args.outdir, name)
         print(f"[{i}/{len(moments)}] peak@{peak:.0f}s -> {name} "
               f"(start={start:.2f}s len={length:.2f}s)", flush=True)
-        # -ss after -i so the cut is frame-accurate at the snapped time.
-        cmd = ["ffmpeg", "-v", "error", "-y", "-i", args.vod,
-               "-ss", f"{start:.3f}", "-t", f"{length:.3f}",
+        # -ss before -i seeks by keyframe index (fast) and, because we
+        # re-encode, ffmpeg still trims to the exact frame. -ss after -i
+        # decodes from the start of the VOD for every clip, so a clip at
+        # hour 3 costs minutes.
+        cmd = ["ffmpeg", "-v", "error", "-y",
+               "-ss", f"{start:.3f}", "-i", args.vod,
+               "-t", f"{length:.3f}",
                "-c:v", "libx264", "-preset", "medium", "-crf", "20",
                "-pix_fmt", "yuv420p",
                "-c:a", "aac", "-b:a", "128k",
