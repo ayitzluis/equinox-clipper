@@ -153,20 +153,21 @@ def main(argv=None):
                   flush=True)
             skipped.append({"peak_sec": peak, "reason": "empty"})
             continue
-        if args.min_clip_len and length < args.min_clip_len:
-            print(f"[{i}] peak@{peak}s skipped: {length:.2f}s is under "
-                  f"--min-clip-len {args.min_clip_len}s", flush=True)
-            skipped.append({"peak_sec": peak, "reason": "too_short",
-                            "length_sec": round(length, 3),
-                            "clip_start_sec": start, "clip_end_sec": end})
-            continue
-
+        # Safety skips report first: a candidate inside a slur zone is a
+        # slur_zone skip even if it is also under the length floor.
         hit, zone = lib.zones_overlap(start, end, zones)
         if hit and not args.allow_slur_zones:
             print(f"[{i}] peak@{peak}s skipped: overlaps slur zone "
                   f"{zone[0]:.0f}-{zone[1]:.0f}s", flush=True)
             skipped.append({"peak_sec": peak, "reason": "slur_zone",
                             "zone": [zone[0], zone[1]],
+                            "clip_start_sec": start, "clip_end_sec": end})
+            continue
+        if args.min_clip_len and length < args.min_clip_len:
+            print(f"[{i}] peak@{peak}s skipped: {length:.2f}s is under "
+                  f"--min-clip-len {args.min_clip_len}s", flush=True)
+            skipped.append({"peak_sec": peak, "reason": "too_short",
+                            "length_sec": round(length, 3),
                             "clip_start_sec": start, "clip_end_sec": end})
             continue
 
