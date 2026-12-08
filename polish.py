@@ -218,8 +218,13 @@ def video_graph(src_w, src_h, hook_dur, kind, ass_path=None):
             f"[a]scale={VERT_W}:{VERT_H},boxblur=20:2,crop={VERT_W}:{VERT_H},"
             f"eq=brightness=-0.3[bg];"
             f"[b]scale={VERT_W}:608[fg];"
-            f"[bg][fg]overlay=(W-w)/2:(H-h)/2[sized]"
+            f"[bg][fg]overlay=(W-w)/2:(H-h)/2,setsar=1[sized]"
         )
+        # NOTE: the [a] scale above stretches 16:9 to 9:16, so ffmpeg sets
+        # SAR to 256:81 to preserve the input DAR. Without setsar=1 here
+        # the vertical file is 1080x1920 pixels that players display as
+        # 16:9 landscape. (Caught Dec 8 on the Leonida clips; the smoke
+        # test only checked width/height, so it slipped through.)
         w, h = VERT_W, VERT_H
     if ass_path:
         sub = lib.ffmpeg_subtitles_path(ass_path)
